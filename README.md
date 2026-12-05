@@ -121,7 +121,17 @@ POST /cms/login
 username=<user>&password=<token>&site=<siteKey>&doLogin=true
 ```
 
-The token is valid for `expiration` minutes from its creation time.
+The token is valid for `expiration` minutes from its creation time, and:
+
+- It is read from the body of a `POST` login form. A login that carries the token in the URL does not sign in with it.
+- It signs in once. A successful login removes it, so a new session needs a new token.
+- A token created with a site key signs in on that site only (the `site` login parameter must match). A token created without a site key signs in wherever its user can log in.
+
+To let a token sign in again until it expires, create `$JAHIA_DATA_DIR/karaf/etc/org.jahia.community.token.valve.cfg` with:
+
+```
+singleUse = false
+```
 
 ## Development
 

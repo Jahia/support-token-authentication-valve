@@ -9,6 +9,7 @@ public final class SupportTokenConstants {
     public static final String PROP_DESCRIPTION = "description";
     public static final String PROP_EXPIRATION = "expiration";
     public static final String PROP_RECIPIENT = "recipient";
+    public static final String PROP_SITE_KEY = "siteKey";
     public static final String PROP_TOKEN = "token";
 
     /** Default token lifetime, in minutes, used when no explicit expiration is supplied. */
