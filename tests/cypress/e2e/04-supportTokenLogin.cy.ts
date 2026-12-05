@@ -133,19 +133,32 @@ describe('Support Token — login with a generated token', () => {
         })
     })
 
-    // Gap G9 (U2 / D7) — CHARACTERIZATION, Stage-7 DESIGN DECISION.
-    // The valve never consumes the token on use (SupportTokenAuthenticationValve
-    // handleSuccessfulLogin never touches the token node), so a single minted token is replayable
-    // until it expires. This pins that current behaviour: the SAME token authenticates twice across
-    // two independent (cookie-cleared) sessions. Docs imply "single-use-style"; a future single-use
-    // implementation would flip the second assertion. Do NOT treat as an assume-bug.
-    it('accepts the same token more than once (token is not single-use)', () => {
-        createTokenFor(LOGIN_USER, 60, 'replay characterization').then((token: string) => {
+    // With the default configuration (singleUse=true) a token signs in once: the second,
+    // independent session with the same token gets the normal login refusal.
+    it('signs in once with a token', () => {
+        createTokenFor(LOGIN_USER, 60, 'sign in once').then((token: string) => {
             expect(token, 'generated token').to.be.a('string').and.not.be.empty
-            tokenLogin(LOGIN_USER, token).its('body').should('not.contain', UNAUTHORIZED_BODY)
+            tokenLogin(LOGIN_USER, token).its('body').should('eq', 'OK')
             cy.clearCookies()
-            // Second, independent session with the very same raw token still succeeds.
-            tokenLogin(LOGIN_USER, token).its('body').should('not.contain', UNAUTHORIZED_BODY)
+            tokenLogin(LOGIN_USER, token).its('body').should('contain', UNAUTHORIZED_BODY)
+        })
+    })
+
+    // The token is read from the login form body; the form submitted as a link does not sign in,
+    // and the token stays usable for the form login.
+    it('signs in through the login form only', () => {
+        createTokenFor(LOGIN_USER, 60, 'login form only').then((token: string) => {
+            expect(token, 'generated token').to.be.a('string').and.not.be.empty
+            cy.request({
+                method: 'GET',
+                url: '/cms/login',
+                failOnStatusCode: false,
+                qs: { username: LOGIN_USER, password: token, doLogin: 'true', restMode: 'true' },
+            })
+                .its('body')
+                .should('contain', UNAUTHORIZED_BODY)
+            cy.clearCookies()
+            tokenLogin(LOGIN_USER, token).its('body').should('eq', 'OK')
         })
     })
 

@@ -89,6 +89,9 @@ public final class SupportTokenUtils {
             tokenNode.setProperty(SupportTokenConstants.PROP_EXPIRATION, expiration);
             tokenNode.setProperty(SupportTokenConstants.PROP_DESCRIPTION, description);
             tokenNode.setProperty(SupportTokenConstants.PROP_RECIPIENT, recipient);
+            if (siteKey != null && !siteKey.isEmpty()) {
+                tokenNode.setProperty(SupportTokenConstants.PROP_SITE_KEY, siteKey);
+            }
             try {
                 session.save();
                 // AUDIT: record the TARGET the token was minted for. jahiaUser.getUserKey() is a

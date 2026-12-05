@@ -6,6 +6,7 @@
  - expiration (long) indexed=no
  - description (string) indexed=no
  - recipient (string) indexed=no
+ - siteKey (string) indexed=no
 
 [jnt:supportTokenHistory] > nt:base, jmix:nodenameInfo, jmix:unversionedBasemetadata, jmix:observable, jmix:nolive
 + *(jnt:supportToken)

@@ -1,5 +1,7 @@
 package org.jahia.community.token.valve;
 
+import java.net.URLDecoder;
+import java.nio.charset.StandardCharsets;
 import java.util.Date;
 import java.util.HashMap;
 import java.util.Locale;
@@ -36,18 +38,31 @@ import org.jahia.utils.LanguageCodeConverters;
 import org.osgi.service.component.annotations.Activate;
 import org.osgi.service.component.annotations.Component;
 import org.osgi.service.component.annotations.Deactivate;
+import org.osgi.service.component.annotations.Modified;
 import org.osgi.service.component.annotations.Reference;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 
-@Component(service = Valve.class, immediate = true)
+@Component(service = Valve.class, immediate = true, configurationPid = SupportTokenAuthenticationValve.CONFIGURATION_PID)
 public final class SupportTokenAuthenticationValve extends BaseAuthValve {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(SupportTokenAuthenticationValve.class);
     public static final String AUTH_VALVE_ID = "supportTokenAuthValve";
+    public static final String CONFIGURATION_PID = "org.jahia.community.token.valve";
+    private static final String TOKEN_PARAMETER = "password";
     private Pipeline authPipeline;
     private JahiaUserManagerService userManagerService;
+    private volatile boolean singleUse = true;
+
+    /** Configuration of the support token login, PID {@value #CONFIGURATION_PID}. */
+    public @interface Config {
+        /**
+         * When {@code true} (the default), a token signs in once: a successful login removes it.
+         * Set to {@code false} to let a token sign in again until it expires.
+         */
+        boolean singleUse() default true;
+    }
 
     @Reference(service = Pipeline.class, target = "(type=authentication)")
     public void setAuthPipeline(Pipeline authPipeline) {
@@ -60,10 +75,24 @@ public final class SupportTokenAuthenticationValve extends BaseAuthValve {
     }
 
     @Activate
-    public void start() {
+    public void start(Config config) {
+        applyConfig(config);
         setId(AUTH_VALVE_ID);
         removeValve(authPipeline);
         addValve(authPipeline, -1, null, "LoginEngineAuthValve");
+    }
+
+    @Modified
+    public void modified(Config config) {
+        applyConfig(config);
+    }
+
+    void applyConfig(Config config) {
+        this.singleUse = config == null || config.singleUse();
+    }
+
+    boolean isSingleUse() {
+        return singleUse;
     }
 
     @Deactivate
@@ -92,12 +121,12 @@ public final class SupportTokenAuthenticationValve extends BaseAuthValve {
     }
 
     private JCRUserNode tryAuthenticate(HttpServletRequest request) {
-        if (!isLoginRequested(request)) {
+        if (!isLoginRequested(request) || !isFormSubmission(request)) {
             return null;
         }
 
         final String username = request.getParameter("username");
-        final String token = request.getParameter("password");
+        final String token = request.getParameter(TOKEN_PARAMETER);
         final String site = request.getParameter("site");
 
         if (StringUtils.isEmpty(username) || StringUtils.isEmpty(token)) {
@@ -113,7 +142,8 @@ public final class SupportTokenAuthenticationValve extends BaseAuthValve {
             return null;
         }
 
-        if (!verifyPassword(user, token)) {
+        final boolean consume = singleUse && !user.isAccountLocked();
+        if (!verifyPassword(user, token, site, consume)) {
             LOGGER.warn("Login failed: password verification failed for user {}", user.getName());
             request.setAttribute(LoginEngineAuthValveImpl.VALVE_RESULT, LoginEngineAuthValveImpl.BAD_PASSWORD);
             return null;
@@ -188,28 +218,80 @@ public final class SupportTokenAuthenticationValve extends BaseAuthValve {
      * user. Reading with elevated rights is safe here: the caller has already presented the token,
      * so this only confirms a credential rather than exposing data.
      */
-    private boolean verifyPassword(JCRUserNode resolvedUser, String token) {
+    private boolean verifyPassword(JCRUserNode resolvedUser, String token, String site, boolean consume) {
         try {
             final String userPath = resolvedUser.getPath();
             return Boolean.TRUE.equals(JCRTemplate.getInstance().doExecuteWithSystemSessionAsUser(
-                    resolvedUser.getJahiaUser(), Constants.EDIT_WORKSPACE, null, (JCRSessionWrapper session) -> {
-                final JCRNodeWrapper user = resolveTokenOwner(session, userPath);
-                if (!user.hasNode(SupportTokenConstants.NODE_NAME_TOKEN_HISTORY)) {
-                    return false;
-                }
-                final JCRNodeIteratorWrapper nodeIterator = user.getNode(SupportTokenConstants.NODE_NAME_TOKEN_HISTORY).getNodes();
-                while (nodeIterator.hasNext()) {
-                    final JCRNodeWrapper node = (JCRNodeWrapper) nodeIterator.next();
-                    if (isTokenMatch(node, token) && !isTokenExpired(node)) {
-                        return true;
-                    }
-                }
-                return false;
-            }));
+                    resolvedUser.getJahiaUser(), Constants.EDIT_WORKSPACE, null,
+                    (JCRSessionWrapper session) -> matchToken(session, userPath, token, site, consume)));
         } catch (RepositoryException ex) {
             LOGGER.warn("Unable to read tokens for user: {}", sanitizeForLog(resolvedUser.getName()), ex);
             return false;
         }
+    }
+
+    /**
+     * True when the user at {@code userPath} holds a token that matches, has not expired and was
+     * issued for {@code site}. With {@code consume}, that token is removed and the removal saved
+     * before returning, so it signs in exactly once; a failed save fails the match.
+     */
+    boolean matchToken(JCRSessionWrapper session, String userPath, String token, String site, boolean consume)
+            throws RepositoryException {
+        final JCRNodeWrapper user = resolveTokenOwner(session, userPath);
+        if (!user.hasNode(SupportTokenConstants.NODE_NAME_TOKEN_HISTORY)) {
+            return false;
+        }
+        final JCRNodeIteratorWrapper nodeIterator = user.getNode(SupportTokenConstants.NODE_NAME_TOKEN_HISTORY).getNodes();
+        while (nodeIterator.hasNext()) {
+            final JCRNodeWrapper node = (JCRNodeWrapper) nodeIterator.next();
+            if (isTokenMatch(node, token) && !isTokenExpired(node) && isIssuedForSite(node, site)) {
+                if (consume) {
+                    node.remove();
+                    session.save();
+                }
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /**
+     * A token issued for a site signs in on that site only. A token issued without a site signs in
+     * wherever its user can log in.
+     */
+    static boolean isIssuedForSite(JCRNodeWrapper node, String site) throws RepositoryException {
+        if (!node.hasProperty(SupportTokenConstants.PROP_SITE_KEY)) {
+            return true;
+        }
+        final String issuedFor = node.getProperty(SupportTokenConstants.PROP_SITE_KEY).getString();
+        return StringUtils.isEmpty(issuedFor) || issuedFor.equals(site);
+    }
+
+    /**
+     * The token is read from the body of a {@code POST} login form only, never from the address.
+     */
+    static boolean isFormSubmission(HttpServletRequest request) {
+        return "POST".equalsIgnoreCase(request.getMethod())
+                && !hasQueryParameter(request.getQueryString(), TOKEN_PARAMETER);
+    }
+
+    static boolean hasQueryParameter(String queryString, String name) {
+        if (StringUtils.isEmpty(queryString)) {
+            return false;
+        }
+        for (String pair : queryString.split("&")) {
+            final int separator = pair.indexOf('=');
+            final String rawKey = separator < 0 ? pair : pair.substring(0, separator);
+            try {
+                if (name.equals(URLDecoder.decode(rawKey, StandardCharsets.UTF_8))) {
+                    return true;
+                }
+            } catch (IllegalArgumentException ex) {
+                // An undecodable name cannot be told apart from the token parameter.
+                return true;
+            }
+        }
+        return false;
     }
 
     static JCRNodeWrapper resolveTokenOwner(JCRSessionWrapper session, String userPath) throws RepositoryException {

@@ -37,7 +37,8 @@ Token data is stored under the user node:
           ├── token       (string, bcrypt hash)
           ├── expiration  (long, minutes from creation)
           ├── description (string)
-          └── recipient   (string, email)
+          ├── recipient   (string, email)
+          └── siteKey     (string, optional: site the token was created for)
 ```
 
 The raw token is **never** stored. Only its bcrypt hash (via `PasswordService`) is persisted. The raw token is returned once by the GraphQL mutation and is never retrievable again.
@@ -46,10 +47,12 @@ The raw token is **never** stored. Only its bcrypt hash (via `PasswordService`) 
 
 `SupportTokenAuthenticationValve` runs before `LoginEngineAuthValve` in the auth pipeline. On a login request it:
 
+0. Reads the token only from a `POST` whose query string carries no token parameter (`isFormSubmission`); any other login request passes to the next valve.
 1. Looks up the user by `username` + optional `site` parameter.
 2. Iterates the user's `tokenHistory` children.
 3. For each child, calls `PasswordService.matches(rawToken, storedHash)`.
-4. On match, checks expiry: `creationDate + expiration_minutes > now`.
+4. On match, checks expiry: `creationDate + expiration_minutes > now`, and the site: a token with a `siteKey` matches only when the `site` parameter equals it (`isIssuedForSite`).
+4b. With `singleUse=true` (default, PID `org.jahia.community.token.valve`) and an unlocked account, removes the matched token node and saves in the same system session before returning; a failed save fails the login.
 5. If valid: sets the current user, fires `LoginEvent` + OSGi `org/jahia/usersgroups/login/LOGIN` event, returns (does not fall through to next valve).
 6. On any failure: sets the appropriate `VALVE_RESULT` attribute and calls `invokeNext`.
 
@@ -110,12 +113,12 @@ mutation { supportToken { clearAll(username: "...") } }
 | `01-supportTokenAPI.cy.ts` | GraphQL API shape, field types, create/list/clear round-trips, email verification (namespaced `supportToken.*` ops) |
 | `02-supportTokenUI.cy.ts` | Admin UI page structure, search, token creation, clear flow, email verification |
 | `03-supportToken-Permissions.cy.ts` | `supportTokenAdmin` permission gate on the GraphQL operations |
-| `04-supportTokenLogin.cy.ts` | End-to-end token login via `/cms/login`, incl. the **root-login regression** and identity whoami (`currentUser { name }`); negative fail-closed cases; **U2 replay characterization** |
+| `04-supportTokenLogin.cy.ts` | End-to-end token login via `/cms/login`, incl. the **root-login regression** and identity whoami (`currentUser { name }`); negative fail-closed cases; single-use and login-form-only cases |
 | `05-supportTokenSessionContainment.cy.ts` | Token-authed session is contained: list⇒`[]`, create⇒`null`, clearAll⇒`false` even when the impersonated user holds `supportTokenAdmin` |
 
 ### Characterization notes (pinned, not fixed — maintainer decision)
 
-- **U2 token replay** — a minted token is reusable until expiry (the valve never consumes it on use). Docs imply single-use; `04` pins the current replayable behaviour. Flip that assertion if single-use is ever implemented.
+- **Single use** — a token signs in once by default (`singleUse=true`); `04` asserts the second login is refused and that a URL-form login does not sign in. `singleUse=false` in `org.jahia.community.token.valve.cfg` lets a token sign in again until it expires.
 - **Root impersonation** — a valid token for `root` authenticates via the system session by design (root's node is ACL-restricted). No privilege ceiling is placed on the target. Kept as a regression, not treated as a bug.
 - **U3 no rate-limiting** — LOW severity; tokens are 122-bit random UUIDs, so brute force is impractical.
 
@@ -137,7 +140,7 @@ yarn lint               # ESLint on src/javascript
 ## Gotchas
 
 - The valve iterates **all** token children on every login attempt. For users with many tokens this is O(n) but acceptable given typical token counts (< 10).
-- Expired tokens are **not** automatically removed from JCR. They remain in the history as audit records and simply fail the expiry check. Use `supportTokenClearAll` to purge.
+- Tokens that signed in are removed (single use); expired, unused tokens are **not** automatically removed from JCR. They remain in the history as audit records and simply fail the expiry check. Use `supportTokenClearAll` to purge.
 - `PasswordService.matches` is bcrypt — it is intentionally slow. Avoid calling it in tight loops.
 - `supportTokenListTokens` returns `null` (not empty list) when the user does not exist. The React component uses this distinction to show "user not found" vs "no tokens".
 - The `@Reference(service=Pipeline.class, target="(type=authentication)")` on the valve means the component will not activate until Jahia's auth pipeline OSGi service is published. If the module starts before Jahia core is fully up, DS will hold the component pending until the dependency is satisfied.
