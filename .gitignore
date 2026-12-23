@@ -24,3 +24,11 @@ src/main/resources/javascript/apps
 .env
 **/install-state.gz
 
+
+# Vite / Module Federation temporary files
+.__*
+
+# Yarn 4
+.yarn/*
+!.yarn/patches
+!.yarn/releases

@@ -127,15 +127,14 @@ CSS Module selectors use `[class*="st_..."]` pattern. Uses **mailpit** (`cypress
 ## Build
 
 ```bash
-mvn clean install       # builds Java + runs yarn build:production
-yarn build              # webpack development build only
-yarn build:production   # webpack production build
+mvn clean install       # builds Java + runs yarn build
+yarn build              # Vite production build (vite.config.js, @jahia/vite-federation-plugin)
 yarn lint               # ESLint on src/javascript
 ```
 
-- Node: `v22.20.0` | Yarn: `v1.22.21` (installed by `frontend-maven-plugin`; `.yarnrc.yml` sets `nodeLinker: node-modules`)
-- Output bundle: `src/main/resources/javascript/apps/support-token-authentication-valve.bundle.js`
-- **Lint config**: `.eslintrc.json` (extends `@jahia`), `babel.config.js` (preset-react + preset-env)
+- Node: `v22.20.0` | Yarn: `4.19.0` through Corepack (`packageManager` in `package.json`; `frontend-maven-plugin` installs Node and runs `corepack yarn`; `.yarnrc.yml` sets `nodeLinker: node-modules`)
+- Output: `src/main/resources/javascript/apps/remoteEntry.js` (registers `appShell.remotes["@jahia/support-token-authentication-valve"]`), `mf-manifest.json` and chunks under `assets/`; requires app-shell 4.1 (`jahia-depends`)
+- **Lint config**: `.eslintrc.json` (extends `@jahia`, Babel parser with `requireConfigFile: false` and `@babel/preset-react`)
 
 ## Gotchas
 
