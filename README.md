@@ -142,7 +142,7 @@ mvn clean install
 ```
 
 The frontend-maven-plugin installs Node and Corepack, and builds the React bundle with Yarn 4 and Vite automatically.
-The module requires Jahia 8.2.2.0 or later and app-shell 4.1 or later.
+The module requires Jahia 8.2.3.11 or later and app-shell 4.1 or later.
 
 For frontend-only development (Node 22.12 or later, Yarn 4 through `corepack enable`):
 
