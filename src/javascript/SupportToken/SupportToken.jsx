@@ -2,7 +2,7 @@ import React, {useEffect, useRef, useState} from 'react';
 import {useLazyQuery, useMutation} from '@apollo/client';
 import {useTranslation} from 'react-i18next';
 import {Button, Loader, Typography} from '@jahia/moonstone';
-import styles from './SupportToken.scss';
+import styles from './SupportToken.module.scss';
 import {CLEAR_ALL_TOKENS, CREATE_TOKEN, LIST_TOKENS} from './SupportToken.gql';
 
 const DEFAULT_FORM = {

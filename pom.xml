@@ -4,7 +4,7 @@
     <parent>
         <artifactId>jahia-modules</artifactId>
         <groupId>org.jahia.modules</groupId>
-        <version>8.2.2.1</version>
+        <version>8.2.3.11</version>
     </parent>
     <groupId>org.jahia.community</groupId>
     <artifactId>support-token-authentication-valve</artifactId>
@@ -21,8 +21,8 @@
     </scm>
 
     <properties>
-        <yarn.arguments>build:production</yarn.arguments>
-        <jahia-depends>default,graphql-dxm-provider</jahia-depends>
+        <yarn.arguments>build</yarn.arguments>
+        <jahia-depends>default,graphql-dxm-provider,app-shell=4.1</jahia-depends>
         <jahia-deploy-on-site>all</jahia-deploy-on-site>
         <jahia-module-type>system</jahia-module-type>
         <jahia.plugin.version>6.13</jahia.plugin.version>
@@ -101,31 +101,33 @@
                 <version>1.15.4</version>
                 <executions>
                     <execution>
-                        <id>npm install node and yarn</id>
+                        <id>install node and corepack</id>
                         <phase>generate-resources</phase>
                         <goals>
-                            <goal>install-node-and-yarn</goal>
+                            <goal>install-node-and-corepack</goal>
                         </goals>
                         <configuration>
                             <nodeVersion>v22.20.0</nodeVersion>
-                            <yarnVersion>v1.22.21</yarnVersion>
                         </configuration>
                     </execution>
                     <execution>
                         <id>yarn install</id>
                         <phase>generate-resources</phase>
                         <goals>
-                            <goal>yarn</goal>
-                        </goals>
-                    </execution>
-                    <execution>
-                        <id>yarn post-install</id>
-                        <phase>generate-resources</phase>
-                        <goals>
-                            <goal>yarn</goal>
+                            <goal>corepack</goal>
                         </goals>
                         <configuration>
-                            <arguments>${yarn.arguments}</arguments>
+                            <arguments>yarn install</arguments>
+                        </configuration>
+                    </execution>
+                    <execution>
+                        <id>yarn build</id>
+                        <phase>generate-resources</phase>
+                        <goals>
+                            <goal>corepack</goal>
+                        </goals>
+                        <configuration>
+                            <arguments>yarn ${yarn.arguments}</arguments>
                         </configuration>
                     </execution>
                 </executions>
