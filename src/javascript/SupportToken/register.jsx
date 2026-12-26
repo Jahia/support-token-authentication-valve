@@ -1,4 +1,5 @@
 import {registry} from '@jahia/ui-extender';
+import {Key} from '@jahia/moonstone';
 import {SupportTokenAdmin} from './SupportToken';
 import React from 'react';
 
@@ -7,6 +8,7 @@ export default () => {
     registry.add('adminRoute', 'supportTokenAdmin', {
         targets: ['administration-server-usersAndRoles:10'],
         requiredPermission: 'supportTokenAdmin',
+        icon: <Key/>,
         label: 'support-token-authentication-valve:label.menu_entry',
         isSelectable: true,
         render: () => React.createElement(SupportTokenAdmin)
@@ -20,6 +22,7 @@ export default () => {
     registry.add('adminRoute', 'supportTokenSiteAdmin', {
         targets: ['administration-sites:10'],
         requiredPermission: 'supportTokenAdmin',
+        icon: <Key/>,
         label: 'support-token-authentication-valve:label.menu_entry',
         isSelectable: true,
         render: () => React.createElement(SupportTokenAdmin)
