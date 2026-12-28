@@ -63,6 +63,13 @@
 .st_input.st_input,
 .st_numberInput.st_numberInput {
     border-color: #767676;
+
+    /* Moonstone draws a pale focus outline (1.74:1 on white) with a rule of high specificity: the repeated pseudo-class outranks it. */
+    &:focus-within:focus-within {
+        outline: 2px solid #0077cc;
+        outline-offset: 2px;
+        border-color: #0077cc;
+    }
 }
 
 .st_input--error.st_input--error {
