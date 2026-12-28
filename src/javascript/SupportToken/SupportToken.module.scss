@@ -10,45 +10,31 @@
     border: 0;
 }
 
-// Full-width scroll host so the vertical scrollbar sits at the window's right edge
+/* The wrapper of LayoutContent wraps its flex column, so the content takes the width of the page. */
 .st_container {
-    height: 100%;
-    box-sizing: border-box;
-    overflow-y: auto;
-
-    button:focus-visible {
-        outline: 2px solid #0077cc;
-        outline-offset: 2px;
-    }
+    flex-wrap: nowrap;
+    width: 100%;
 }
 
-// Actual content, width-capped and left-aligned inside the full-width scroll host
-.st_content {
+/* The white card that holds the content of the page, on the grey background of the administration. */
+.st_card {
     box-sizing: border-box;
-    padding: 24px 32px;
-    max-width: 800px;
+    width: 100%;
 }
 
-.st_header {
-    margin-bottom: 8px;
-
-    h2 {
-        font-size: 1.25rem;
-        font-weight: 600;
-        margin: 0;
-    }
+.st_container button:focus-visible {
+    outline: 2px solid #0077cc;
+    outline-offset: 2px;
 }
 
 .st_description {
-    margin-bottom: 24px;
-    color: #666;
+    margin-bottom: var(--moon-spacing-large);
 }
 
 .st_searchRow {
     display: flex;
     align-items: flex-end;
     gap: 12px;
-    margin-bottom: 24px;
     flex-wrap: wrap;
 }
 
@@ -65,32 +51,27 @@
 }
 
 .st_input {
-    padding: 6px 10px;
-    border: 1px solid #767676;
-    border-radius: 4px;
-    font-size: 0.875rem;
-    min-width: 200px;
+    width: min(320px, 100%);
+}
 
-    &:focus,
-    &:focus-visible {
-        outline: 2px solid #0077cc;
-        outline-offset: 2px;
-        border-color: #0077cc;
-    }
+.st_numberInput {
+    width: 120px;
+}
 
-    &--error {
-        border-color: #c62828;
-    }
+/* The doubled classes outrank the light border of the Moonstone Input. #767676 on white = 4.54:1 (SC 1.4.11). */
+.st_input.st_input,
+.st_numberInput.st_numberInput {
+    border-color: #767676;
+}
+
+.st_input--error.st_input--error {
+    border-color: #c62828;
 }
 
 .st_errorMsg {
     font-size: 0.75rem;
     color: #c62828;
     margin-top: 4px;
-}
-
-.st_section {
-    margin-bottom: 28px;
 }
 
 .st_sectionTitle {
@@ -149,6 +130,11 @@
     font-size: 0.875rem;
     margin-bottom: 16px;
 
+    /* The alerts follow the search card, which has no margin of its own. */
+    .st_card + & {
+        margin-top: var(--moon-spacing-large);
+    }
+
     &--success {
         background-color: #e8f5e9;
         border: 1px solid #a5d6a7;
@@ -205,21 +191,6 @@
     color: #767676;
     font-style: italic;
     font-size: 0.8125rem;
-}
-
-.st_numberInput {
-    width: 120px;
-    padding: 6px 10px;
-    border: 1px solid #767676;
-    border-radius: 4px;
-    font-size: 0.875rem;
-
-    &:focus,
-    &:focus-visible {
-        outline: 2px solid #0077cc;
-        outline-offset: 2px;
-        border-color: #0077cc;
-    }
 }
 
 // Confirmation dialog overlay and content
