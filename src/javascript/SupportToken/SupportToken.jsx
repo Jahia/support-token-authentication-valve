@@ -250,7 +250,9 @@ export const SupportTokenAdmin = () => {
 
             {/* User search */}
             <Paper className={styles.st_card}>
-                <Typography className={styles.st_description}>{t('label.description')}</Typography>
+                <div className={styles.st_description}>
+                    <Typography>{t('label.description')}</Typography>
+                </div>
                 <div className={styles.st_searchRow}>
                     <div className={styles.st_fieldGroup}>
                         <label className={styles.st_label} htmlFor="st-username">{t('label.username')}</label>
