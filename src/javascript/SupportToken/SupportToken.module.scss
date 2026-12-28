@@ -51,7 +51,8 @@
 }
 
 .st_input {
-    width: min(320px, 100%);
+    width: 320px;
+    max-width: 100%;
 }
 
 .st_numberInput {
