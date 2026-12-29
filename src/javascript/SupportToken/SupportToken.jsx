@@ -1,7 +1,7 @@
 import React, {useEffect, useRef, useState} from 'react';
 import {useLazyQuery, useMutation} from '@apollo/client';
 import {useTranslation} from 'react-i18next';
-import {Button, Loader, Typography} from '@jahia/moonstone';
+import {Button, Header, Input, LayoutContent, Loader, Paper, Typography} from '@jahia/moonstone';
 import styles from './SupportToken.module.scss';
 import {CLEAR_ALL_TOKENS, CREATE_TOKEN, LIST_TOKENS} from './SupportToken.gql';
 
@@ -239,79 +239,68 @@ export const SupportTokenAdmin = () => {
                     recipientError || '';
 
     return (
-        <div className={styles.st_container}>
-            <div className={styles.st_content}>
-                <div className={styles.st_header}>
-                    <h2>{t('label.title')}</h2>
-                </div>
+        <LayoutContent hasPadding className={styles.st_container} header={<Header title={t('label.title')}/>}>
+            {/* Persistent live regions — always in DOM so AT registers them before content appears */}
+            <div role="status" aria-live="polite" aria-atomic="true" className={styles.st_sr_only}>
+                {srPoliteMsg}
+            </div>
+            <div role="alert" aria-live="assertive" aria-atomic="true" className={styles.st_sr_only}>
+                {srAssertiveMsg}
+            </div>
+
+            {/* User search */}
+            <Paper className={styles.st_card}>
                 <div className={styles.st_description}>
                     <Typography>{t('label.description')}</Typography>
                 </div>
-
-                {/* Persistent live regions — always in DOM so AT registers them before content appears */}
-                <div
-                role="status"
-                aria-live="polite"
-                aria-atomic="true"
-                className={styles.st_sr_only}
-                >
-                    {srPoliteMsg}
-                </div>
-                <div
-                role="alert"
-                aria-live="assertive"
-                aria-atomic="true"
-                className={styles.st_sr_only}
-                >
-                    {srAssertiveMsg}
-                </div>
-
-                {/* User search */}
                 <div className={styles.st_searchRow}>
                     <div className={styles.st_fieldGroup}>
                         <label className={styles.st_label} htmlFor="st-username">{t('label.username')}</label>
-                        <input
-                        required
-                        id="st-username"
-                        className={styles.st_input}
-                        value={username}
-                        aria-required="true"
-                        autoComplete="username"
-                        placeholder={t('label.usernamePlaceholder')}
-                        onChange={e => setUsername(e.target.value)}
-                        onKeyDown={e => e.key === 'Enter' && handleSearch()}
-                    />
+                        <Input
+                            required
+                            id="st-username"
+                            size="big"
+                            className={styles.st_input}
+                            value={username}
+                            aria-required="true"
+                            autoComplete="username"
+                            placeholder={t('label.usernamePlaceholder')}
+                            onChange={e => setUsername(e.target.value)}
+                            onKeyDown={e => e.key === 'Enter' && handleSearch()}
+                        />
                     </div>
                     <div className={styles.st_fieldGroup}>
                         <label className={styles.st_label} htmlFor="st-sitekey">{t('label.siteKey')}</label>
-                        <input
-                        id="st-sitekey"
-                        className={styles.st_input}
-                        value={siteKey}
-                        autoComplete="off"
-                        placeholder={t('label.siteKeyPlaceholder')}
-                        onChange={e => setSiteKey(e.target.value)}
-                        onKeyDown={e => e.key === 'Enter' && handleSearch()}
-                    />
+                        <Input
+                            id="st-sitekey"
+                            size="big"
+                            className={styles.st_input}
+                            value={siteKey}
+                            autoComplete="off"
+                            placeholder={t('label.siteKeyPlaceholder')}
+                            onChange={e => setSiteKey(e.target.value)}
+                            onKeyDown={e => e.key === 'Enter' && handleSearch()}
+                        />
                     </div>
                     <Button
-                    id="st-search"
-                    type="button"
-                    label={t('label.search')}
-                    variant="primary"
-                    isDisabled={searching || !username.trim()}
-                    onClick={handleSearch}
-                />
+                        id="st-search"
+                        type="button"
+                        size="big"
+                        label={t('label.search')}
+                        isDisabled={searching || !username.trim()}
+                        onClick={handleSearch}
+                    />
                     {searching && <Loader size="small" aria-hidden="true"/>}
                 </div>
+            </Paper>
 
-                {userNotFound && (
+            {userNotFound && (
                 <div aria-hidden="true" className={`${styles.st_alert} ${styles['st_alert--error']}`}>
                     {t('label.userNotFound')}
                 </div>
             )}
 
-                {searchedUser && (
+            {searchedUser && (
                 <>
                     {/* Feedback alerts */}
                     {actionStatus === 'createSuccess' && (
@@ -357,16 +346,17 @@ export const SupportTokenAdmin = () => {
                     )}
 
                     {/* Create token form */}
-                    <div className={styles.st_section}>
-                        <h3 id="st-create-heading" className={styles.st_sectionTitle}>{t('label.createSection')}</h3>
+                    <Paper className={styles.st_card}>
+                        <h2 id="st-create-heading" className={styles.st_sectionTitle}>{t('label.createSection')}</h2>
                         <div className={styles.st_form}>
                             <div className={styles.st_formRow}>
                                 <div className={styles.st_fieldGroup}>
                                     <label className={styles.st_label} htmlFor="st-recipient">{t('label.recipient')}</label>
-                                    <input
+                                    <Input
                                         ref={recipientRef}
                                         required
                                         id="st-recipient"
+                                        size="big"
                                         type="email"
                                         autoComplete="email"
                                         aria-required="true"
@@ -385,8 +375,9 @@ export const SupportTokenAdmin = () => {
                                 </div>
                                 <div className={styles.st_fieldGroup}>
                                     <label className={styles.st_label} htmlFor="st-expiration">{t('label.expiration')}</label>
-                                    <input
+                                    <Input
                                         id="st-expiration"
+                                        size="big"
                                         type="number"
                                         min="1"
                                         autoComplete="off"
@@ -398,8 +389,9 @@ export const SupportTokenAdmin = () => {
                             </div>
                             <div className={styles.st_fieldGroup}>
                                 <label className={styles.st_label} htmlFor="st-description">{t('label.descriptionField')}</label>
-                                <input
+                                <Input
                                     id="st-description"
+                                    size="big"
                                     autoComplete="off"
                                     className={styles.st_input}
                                     value={form.description}
@@ -412,8 +404,8 @@ export const SupportTokenAdmin = () => {
                             <Button
                                 id="st-create-token"
                                 type="button"
+                                size="big"
                                 label={t('label.createToken')}
-                                variant="primary"
                                 isDisabled={busy}
                                 onClick={handleCreate}
                             />
@@ -421,18 +413,20 @@ export const SupportTokenAdmin = () => {
                                 <Button
                                     id="st-clear-all"
                                     type="button"
+                                    size="big"
+                                    variant="outlined"
+                                    color="danger"
                                     label={t('label.clearAllTokens')}
-                                    variant="destructive"
                                     isDisabled={busy || !tokens || tokens.length === 0}
                                     onClick={handleClearRequest}
                                 />
                             </span>
                         </div>
-                    </div>
+                    </Paper>
 
                     {/* Active tokens table */}
-                    <div className={styles.st_section}>
-                        <h3 id="st-tokens-heading" className={styles.st_sectionTitle}>{t('label.tokensTitle')}</h3>
+                    <Paper className={styles.st_card}>
+                        <h2 id="st-tokens-heading" className={styles.st_sectionTitle}>{t('label.tokensTitle')}</h2>
                         {tokens === null || tokens === undefined ? (
                             <div className={styles.st_loading} role="status" aria-live="polite">
                                 <Loader size="small" aria-hidden="true"/>
@@ -442,26 +436,26 @@ export const SupportTokenAdmin = () => {
                         ) : (
                             renderTokenTable(activeTokens, 'st-tokens-heading', t)
                         )}
-                    </div>
+                    </Paper>
 
                     {/* Expired tokens table — only once the token list has loaded */}
                     {tokens !== null && tokens !== undefined && (
-                        <div className={styles.st_section}>
-                            <h3 id="st-expired-tokens-heading" className={styles.st_sectionTitle}>
+                        <Paper className={styles.st_card}>
+                            <h2 id="st-expired-tokens-heading" className={styles.st_sectionTitle}>
                                 {t('label.expiredTokensTitle')}
-                            </h3>
+                            </h2>
                             {expiredTokens.length === 0 ? (
                                 <span className={styles.st_emptyMsg}>{t('label.noExpiredTokens')}</span>
                             ) : (
                                 renderTokenTable(expiredTokens, 'st-expired-tokens-heading', t)
                             )}
-                        </div>
+                        </Paper>
                     )}
                 </>
             )}
 
-                {/* Confirmation dialog for destructive Clear All action */}
-                {showClearConfirm && (
+            {/* Confirmation dialog for destructive Clear All action */}
+            {showClearConfirm && (
                 <div className={styles.st_dialogOverlay}>
                     <div
                         role="alertdialog"
@@ -471,9 +465,9 @@ export const SupportTokenAdmin = () => {
                         className={styles.st_dialog}
                         onKeyDown={handleDialogKeyDown}
                     >
-                        <h3 id="st-clear-dialog-title" className={styles.st_dialogTitle}>
+                        <h2 id="st-clear-dialog-title" className={styles.st_dialogTitle}>
                             {t('label.clearConfirmTitle')}
-                        </h3>
+                        </h2>
                         <p id="st-clear-dialog-desc" className={styles.st_dialogDesc}>
                             {t('label.clearConfirmMessage')}
                         </p>
@@ -500,8 +494,7 @@ export const SupportTokenAdmin = () => {
                     </div>
                 </div>
             )}
-            </div>
-        </div>
+        </LayoutContent>
     );
 };
 
